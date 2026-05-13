@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Command Cinema Runtime</title>
+<style>
+body{margin:0;background:radial-gradient(circle at top,#172554,#02040a 58%,#000);color:#f5f7ff;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Arial,sans-serif}
+header{padding:18px 14px;border-bottom:1px solid #253052;background:#0b1020;position:sticky;top:0}
+h1{font-size:26px;margin:0}.sub,.muted{color:#aab6d6;font-size:14px;line-height:1.4}
+main{padding:14px;display:grid;gap:14px}.card{background:rgba(11,16,32,.96);border:1px solid #253052;border-radius:20px;padding:14px}
+h2{font-size:20px;margin:0 0 8px}textarea,select,button{width:100%;box-sizing:border-box;border-radius:14px;border:1px solid #253052;background:#070b16;color:white;padding:12px;font-size:15px}
+textarea{height:145px}button{border:0;background:linear-gradient(135deg,#7dd3fc,#a78bfa);color:#020617;font-weight:900;border-radius:14px;padding:14px;margin-top:10px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.status{font-size:13px;color:#c7e7ff;background:#101a31;border-radius:12px;padding:10px;margin-top:10px;white-space:pre-wrap}
+video{width:100%;background:#000;border-radius:18px;margin-top:12px;min-height:220px}
+</style>
+</head>
+<body>
+<header><h1>Command Cinema Runtime</h1><div class="sub">Hosted page → server runtime → AI video response → playable movie</div></header>
+<main>
+<section class="card">
+<h2>Movie Command</h2>
+<textarea id="prompt">A realistic cinematic man walks through a rainy city at night. Slow camera movement. Natural blinking and body motion. Crime thriller mood.</textarea>
+<br><br>
+<div class="grid">
+<select id="duration">
+<option value="5" selected>5 seconds</option><option value="8">8 seconds</option><option value="10">10 seconds</option><option value="15">15 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="120">2 minutes</option><option value="300">5 minutes</option>
+</select>
+<select id="style"><option>photoreal cinematic</option><option>crime thriller</option><option>luxury movie</option><option>action scene</option></select>
+</div>
+<button onclick="createMovie()">CREATE WATCHABLE AI MOVIE</button>
+<div id="status" class="status">Ready.</div>
+<video id="player" controls playsinline></video>
+</section>
+<section class="card"><h2>Important</h2><div class="muted">Your Hugging Face token is stored on the hosting server as environment variable <b>HF_TOKEN</b>, not typed into the browser.</div></section>
+</main>
+<script>
+async function createMovie(){
+ const status=document.getElementById("status");
+ const player=document.getElementById("player");
+ const prompt=document.getElementById("prompt").value.trim();
+ const duration=document.getElementById("duration").value;
+ const style=document.getElementById("style").value;
+ if(!prompt){status.textContent="Type a movie command first.";return;}
+ status.textContent="Creating movie through hosted runtime... wait.";
+ player.removeAttribute("src");player.load();
+ try{
+  const response=await fetch("/api/generate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt:prompt+"\nStyle: "+style+"\nRequirements: watchable movie scene, natural movement, no slideshow.",duration})});
+  const contentType=response.headers.get("content-type")||"";
+  if(!response.ok){status.textContent="Generation failed:\n"+await response.text();return;}
+  if(contentType.includes("application/json")){const data=await response.json();status.textContent="Engine returned JSON instead of direct video:\n"+JSON.stringify(data,null,2);return;}
+  const blob=await response.blob();
+  const url=URL.createObjectURL(blob);
+  player.src=url;
+  await player.play().catch(()=>{});
+  status.textContent="Movie ready. Playing inside your hosted page.";
+ }catch(e){status.textContent="Error:\n"+e.message;}
+}
+</script>
+</body>
+</html>
